@@ -20,14 +20,16 @@ jobs:
 
       - name: Restore keystore from base64
         run: |
-          echo "${{ secrets.KEY_B64 }}" | base64 -d > mykey.jks
+          echo "${{ secrets.KEY_B64 }}" | base64 -d > SuperLingFans/mykey.jks
 
       - name: Grant execute permission for gradlew
+        working-directory: ./SuperLingFans
         run: chmod +x gradlew
 
       - name: Build Release APK with sign
+        working-directory: ./SuperLingFans
         env:
-          KEYSTORE_FILE: $GITHUB_WORKSPACE/mykey.jks
+          KEYSTORE_FILE: $GITHUB_WORKSPACE/SuperLingFans/mykey.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASS }}
@@ -37,4 +39,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SuperLingFans-signed-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: SuperLingFans/app/build/outputs/apk/release/*.apk
