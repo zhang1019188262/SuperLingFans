@@ -1,4 +1,4 @@
-name: Build SuperLingFans
+name: Build SuperLingFans‑AVM
 on:
   push:
     branches: [ main ]
@@ -29,6 +29,15 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/bin/sdkmanager --sdk_root=$ANDROID_HOME --licenses
           $ANDROID_HOME/cmdline-tools/bin/sdkmanager --sdk_root=$ANDROID_HOME "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
+      # ==========云端动态生成avm_unlock.js，不存入你的仓库代码==========
+      - name: Inject avm_unlock.js into assets
+        working-directory: ./superlingfans
+        run: |
+          mkdir -p app/src/main/assets
+          cat > app/src/main/assets/avm_unlock.js <<'EOF'
+"use strict";(()=>{var g="sgmw_launcher_avm_speed_unlock_huaqin_hook@6a24b4b1d49bc41d",u="huaqin_dls",S="HUAQIN",N="dls_reverse_svr",c="debug.lf.avm_speed_unlock_state",I="debug.lf.avm_speed_unlock_pid",p="debug.lf.avm_speed_unlock_version",h="debug.lf.avm_speed_unlock_mode",P="debug.lf.avm_speed_unlock_profile",m="debug.lf.avm_speed_unlock_methods";var E=Process.getModuleByName("libc.so"),O=Process.getModuleByName("liblog.so"),$=new NativeFunction(E.getExportByName("__system_property_set"),"int",["pointer","pointer"]),A=new NativeFunction(O.getExportByName("__android_log_write"),"int",["int","pointer","pointer"]),b=Memory.allocUtf8String("AVM_SPEED_UNLOCK_HUAQIN");function r(e){console.log(e),A(4,b,Memory.allocUtf8String(e))}function i(e,t){return $(Memory.allocUtf8String(e),Memory.allocUtf8String(t))===0}function _(e){return`0x${(e>>>0).toString(16).padStart(8,"0")}`}function d(e,t){return t.sub(e.base).toInt32()}function f(e,t){let o=[],s=e.base.add(e.size).sub(12),n=e.base;for(;n.compare(s)<0;){try{if(n.readU32()===3108040296&&n.add(4).readU32()===1895828767&&n.add(8).readU32()===t&&(o.push(n.add(8)),o.length>4))return o}catch{}n=n.add(4)}return o}function M(e,t){let o=t.readU32(),s=d(e,t);if(o===335544341)return r(`already_patched offset=0x${s.toString(16)}`),!0;if(o!==1409286817)return r(`signature_check_failed offset=0x${s.toString(16)} insn=${_(o)} expected=${_(1409286817)}`),!1;Memory.patchCode(t,4,a=>{a.writeU32(335544341)});let n=t.readU32();return r(`patched offset=0x${s.toString(16)} ${_(o)} -> ${_(n)}`),n===335544341}var l=Process.findModuleByName(N);if(l===null)i(c,"fatal"),r("target_mismatch module_absent");else{r(`module base=${l.base} size=0x${l.size.toString(16)}`);let e=f(l,1409286817),t=f(l,335544341);if(r(`sigscan_sites=${e.length} already=${t.length} expected=2`),e.length+t.length===0||e.length+t.length>4)i(c,"fatal"),r(`install_failed signature_scan_mismatch sites=${e.length} already=${t.length}`);else{let o=!0;e.forEach(n=>{M(l,n)||(o=!1)});let s=f(l,335544341);if(!o||s.length!==e.length+t.length){i(c,"fatal");let n=s.map(a=>`0x${d(l,a).toString(16)}`);r(`install_failed patch_incomplete patched=${s.length} expected=${e.length+t.length} sites=${n.join(",")}`)}else{let n=s.map(a=>`0x${d(l,a).toString(16)}`);i(c,"installed"),i(I,String(Process.id)),i(p,g),i(h,u),i(P,S),i(m,`dls_sigscan:${n.join(",")}`),r(`hooks_installed version=${g} profile=${S} sites=${n.join(",")}`)}}}})();
+EOF
+
       - name: Grant execute permission
         working-directory: ./superlingfans
         run: chmod +x gradlew
@@ -37,12 +46,16 @@ jobs:
         working-directory: ./superlingfans
         run: ./gradlew clean assembleRelease --stacktrace
 
-      - name: Find all APK
-        run: find . -iname "*.apk"
+      - name: Locate APK
+        id: findapk
+        run: |
+          APK=$(find ./superlingfans -iname "*.apk" | head -n 1)
+          echo "apk=$APK" >> $GITHUB_OUTPUT
+          echo "Found APK: $APK"
 
-      - name: Upload APK
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: ./**/build/outputs/apk/release/*.apk
+          name: SuperLingFans‑AVM‑APK
+          path: ${{ steps.findapk.outputs.apk }}
           if-no-files-found: error
