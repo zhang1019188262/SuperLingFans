@@ -18,18 +18,18 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Restore keystore from base64
+      - name: Restore keystore
         run: |
-          echo "${{ secrets.KEY_B64 }}" | base64 -d > SuperLingFans/mykey.jks
+          echo "${{ secrets.KEY_B64 }}" | base64 -d > superlingfans/mykey.jks
 
-      - name: Grant execute permission for gradlew
-        working-directory: ./SuperLingFans
+      - name: Grant execute permission
+        working-directory: ./superlingfans
         run: chmod +x gradlew
 
-      - name: Build Release APK with sign
-        working-directory: ./SuperLingFans
+      - name: Build Release APK
+        working-directory: ./superlingfans
         env:
-          KEYSTORE_FILE: $GITHUB_WORKSPACE/SuperLingFans/mykey.jks
+          KEYSTORE_FILE: $GITHUB_WORKSPACE/superlingfans/mykey.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASS }}
@@ -39,4 +39,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SuperLingFans-signed-apk
-          path: SuperLingFans/app/build/outputs/apk/release/*.apk
+          path: superlingfans/app/build/outputs/apk/release/*.apk
